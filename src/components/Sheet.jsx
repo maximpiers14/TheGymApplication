@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { onBack } from "../utils/backButton";
 
 // A panel that slides up from the bottom of the screen, like native mobile apps.
 export default function Sheet({ title, onClose, children, footer }) {
@@ -11,6 +12,9 @@ export default function Sheet({ title, onClose, children, footer }) {
       if (content) content.style.overflow = previous ?? "";
     };
   }, []);
+
+  // Android back button closes the sheet instead of leaving the page.
+  useEffect(() => onBack(onClose), [onClose]);
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
