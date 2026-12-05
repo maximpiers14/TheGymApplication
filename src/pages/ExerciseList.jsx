@@ -2,19 +2,18 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { getAllExercises, typeLabel } from "../db/exercises";
+import { musclesText } from "../db/muscles";
 import ExerciseImage from "../components/ExerciseImage";
+import ExerciseFilters, { EMPTY_FILTERS, filterExercises, hasFilters } from "../components/ExerciseFilters";
 
 export default function ExerciseList() {
   // useLiveQuery re-runs automatically whenever the exercises table changes.
   const exercises = useLiveQuery(getAllExercises, []);
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
 
   if (exercises === undefined) return null; // still loading
 
-  const query = search.trim().toLowerCase();
-  const filtered = query
-    ? exercises.filter((e) => e.name.toLowerCase().includes(query))
-    : exercises;
+  const filtered = filterExercises(exercises, filters);
 
   return (
     <section>
@@ -30,15 +29,15 @@ export default function ExerciseList() {
         </div>
       ) : (
         <>
-          <input
-            className="input search"
-            type="search"
-            placeholder="Search exercises…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          <ExerciseFilters filters={filters} onChange={setFilters} />
 
-          {filtered.length === 0 && <p className="muted">No exercises match “{search}”.</p>}
+          {hasFilters(filters) && (
+            <p className="muted small filter-count">
+              {filtered.length} of {exercises.length} exercises{" "}
+              <button type="button" className="link-btn" onClick={() => setFilters(EMPTY_FILTERS)}>Clear filters</button>
+            </p>
+          )}
+          {filtered.length === 0 && <p className="muted">No exercises match these filters.</p>}
 
           <ul className="card-list">
             {filtered.map((ex) => (
@@ -48,6 +47,7 @@ export default function ExerciseList() {
                   <div className="card-text">
                     <span className="card-title">{ex.name}</span>
                     <span className="badge">{typeLabel(ex.type)}</span>
+                    {ex.muscles?.length > 0 && <span className="muted small muscle-line">{musclesText(ex.muscles)}</span>}
                   </div>
                   <span className="chevron" aria-hidden="true">›</span>
                 </Link>

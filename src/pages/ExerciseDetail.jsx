@@ -2,6 +2,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { deleteExercise, getExercise, typeLabel } from "../db/exercises";
 import ExerciseImage from "../components/ExerciseImage";
+import { MUSCLE_GROUPS } from "../db/muscles";
 import ExerciseProgress from "../components/ExerciseProgress";
 
 export default function ExerciseDetail() {
@@ -33,6 +34,24 @@ export default function ExerciseDetail() {
 
       <h1>{exercise.name}</h1>
       <span className="badge">{typeLabel(exercise.type)}</span>
+
+      {exercise.muscles?.length > 0 && (
+        <>
+          <h2 className="section-title">Muscles</h2>
+          <div className="muscle-summary">
+            {MUSCLE_GROUPS.filter((g) => g.muscles.some((m) => exercise.muscles.includes(m.id))).map((g) => (
+              <div key={g.id}>
+                <span className="muscle-group-label">{g.label}</span>
+                <div className="chips">
+                  {g.muscles.filter((m) => exercise.muscles.includes(m.id)).map((m) => (
+                    <span key={m.id} className="chip chip-small chip-static">{m.label}</span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       <h2 className="section-title">How to do it</h2>
       {exercise.description ? (

@@ -1,6 +1,7 @@
 import ExerciseImage from "../ExerciseImage";
 import { formatWeight } from "../../utils/barbell";
 import { isSetComplete } from "../../db/workouts";
+import { formatWeightDetail } from "../../utils/format";
 
 // One exercise inside a workout, with its sets. A set is completed once reps are filled in.
 export default function ExerciseEntry({
@@ -42,7 +43,9 @@ export default function ExerciseEntry({
             {set.weight != null ? (
               <>
                 <strong>{formatWeight(set.weight)}</strong> {unit}
-                {set.plates && <span className="weight-detail">bar {formatWeight(set.barWeight)}</span>}
+                {formatWeightDetail(set, entry.exerciseType) && (
+                  <span className="weight-detail">{formatWeightDetail(set, entry.exerciseType)}</span>
+                )}
               </>
             ) : (
               <span className="muted">{entry.exerciseType === "bodyweight" ? "Bodyweight" : "Set weight"}</span>

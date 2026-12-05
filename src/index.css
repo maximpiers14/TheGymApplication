@@ -564,3 +564,92 @@ textarea.input { resize: vertical; }
 .day-table td { vertical-align: middle; }
 .row-selected td { background: rgba(74, 222, 128, 0.06); }
 .sheet-body:last-child { padding-bottom: calc(16px + var(--inset-bottom)); }
+
+/* ---------- Settings: number fields ---------- */
+.settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+.settings-label { display: block; margin: 14px 0 6px; }
+.input-error { outline: 2px solid #f87171; }
+
+/* ---------- Dumbbell picker ---------- */
+.picker { margin-top: 16px; }
+.dumbbell-row { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+.dumbbell-row .step-btn { min-width: 52px; font-size: 1.4rem; }
+.dumbbell-svg { flex: 1; min-width: 0; height: auto; }
+.weight-scroller {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px 10px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.weight-scroller::-webkit-scrollbar { display: none; }
+.weight-scroller .chip { flex-shrink: 0; min-width: 52px; justify-content: center; font-variant-numeric: tabular-nums; }
+
+/* ---------- Cable picker ---------- */
+.center-label { display: block; text-align: center; margin-bottom: 4px; }
+.addon-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; margin-top: 10px; }
+.addon-button {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 2px solid #eab308;
+  background: rgba(234, 179, 8, 0.1);
+  color: #fde047;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.addon-button:active { transform: scale(0.96); }
+.addon-chips { margin-top: 10px; }
+
+.cable-result {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.stack-svg { width: 132px; flex-shrink: 0; height: auto; }
+.cable-result-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cable-total { font-size: 2.6rem; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.cable-total small { font-size: 1rem; color: var(--muted); font-weight: 500; }
+
+/* Dumbbell: the big number is a box you can type in */
+.total-input {
+  font: inherit;
+  font-size: 3.5rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-bottom: 2px dashed #3f3f46;
+  border-radius: 0;
+  text-align: center;
+  padding: 0 0 2px;
+  min-width: 2.6ch;
+}
+.total-input:focus { outline: none; border-bottom-color: var(--accent); }
+.hint-text { margin-top: 6px; }
+
+/* ---------- Filters & muscles ---------- */
+.filters { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.filter-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.type-select { width: auto; max-width: 46vw; padding-right: 8px; font-size: 0.9rem !important; }
+.chip-scroller { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.chip-scroller::-webkit-scrollbar { display: none; }
+.chip-scroller .chip { flex-shrink: 0; }
+.sub-chips { padding-left: 10px; border-left: 2px solid var(--accent); }
+.chip-small { min-height: 34px; padding: 0 12px; font-size: 0.85rem; }
+.chip-static { cursor: default; }
+.filter-count { margin: -4px 0 10px; }
+.muscle-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+.muscle-picker { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+.muscle-group-label { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+.muscle-group-label .count { background: var(--accent); color: #0b0b0b; border-radius: 999px; padding: 0 7px; font-size: 0.7rem; }
+.muscle-summary { display: flex; flex-direction: column; gap: 10px; }

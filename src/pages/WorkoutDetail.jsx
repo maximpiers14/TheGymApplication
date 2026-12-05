@@ -2,7 +2,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { deleteWorkout, getWorkout, isSetComplete, workoutStats } from "../db/workouts";
 import { formatWeight } from "../utils/barbell";
-import { formatDate } from "../utils/format";
+import { formatDate, formatWeightDetail } from "../utils/format";
 import StatTile from "../components/StatTile";
 import { saveTemplate, templateFromWorkout } from "../db/templates";
 
@@ -71,9 +71,13 @@ export default function WorkoutDetail() {
                       {s.weight != null ? `${formatWeight(s.weight)} ${workout.unit}` : "Bodyweight"}
                       {s.plates && (
                         <span className="weight-detail">
-                          {" "}· bar {formatWeight(s.barWeight)}
-                          {s.plates.length > 0 && ` + ${s.plates.map(formatWeight).join(", ")} per side`}
+                          {" "}· {entry.exerciseType === "barbell" ? "bar" : "start"} {formatWeight(s.barWeight)}
+                          {s.plates.length > 0 &&
+                            ` + ${s.plates.map(formatWeight).join(", ")}${s.sides === 1 ? "" : " per side"}`}
                         </span>
+                      )}
+                      {(s.cable || entry.exerciseType === "dumbbell") && formatWeightDetail(s, entry.exerciseType) && (
+                        <span className="weight-detail"> · {formatWeightDetail(s, entry.exerciseType)}</span>
                       )}
                     </td>
                     <td>{s.reps || 0}</td>

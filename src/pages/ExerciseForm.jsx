@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { addExercise, EXERCISE_TYPES, getExercise, updateExercise } from "../db/exercises";
 import { compressImage } from "../utils/image";
 import ExerciseImage from "../components/ExerciseImage";
+import MusclePicker from "../components/MusclePicker";
 
 // Used for both "Add exercise" (/exercises/new) and "Edit exercise" (/exercises/:id/edit).
 export default function ExerciseForm() {
@@ -16,6 +17,7 @@ export default function ExerciseForm() {
   const [description, setDescription] = useState("");
   const [type, setType] = useState("barbell");
   const [image, setImage] = useState(null);
+  const [muscles, setMuscles] = useState([]);
   const [loading, setLoading] = useState(isEdit);
   const [processingImage, setProcessingImage] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -33,6 +35,7 @@ export default function ExerciseForm() {
       setDescription(ex.description ?? "");
       setType(ex.type ?? "other");
       setImage(ex.image ?? null);
+      setMuscles(ex.muscles ?? []);
       setLoading(false);
     });
   }, [isEdit, id, navigate]);
@@ -59,7 +62,7 @@ export default function ExerciseForm() {
       return;
     }
     setSaving(true);
-    const data = { name, description, type, image };
+    const data = { name, description, type, image, muscles };
     try {
       if (isEdit) {
         await updateExercise(id, data);
@@ -129,6 +132,11 @@ export default function ExerciseForm() {
             ))}
           </select>
         </label>
+
+        <div className="field">
+          <span className="label">Muscles {muscles.length > 0 && `(${muscles.length})`}</span>
+          <MusclePicker value={muscles} onChange={setMuscles} />
+        </div>
 
         <label className="field">
           <span className="label">Explanation</span>

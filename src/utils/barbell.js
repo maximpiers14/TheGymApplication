@@ -2,8 +2,16 @@
 // "plates" always means the plates on ONE side of the bar.
 
 export const UNIT_DEFAULTS = {
-  kg: { defaultBar: 20, bars: [20, 15, 10], plates: [25, 20, 15, 10, 5, 2.5, 1.25] },
-  lb: { defaultBar: 45, bars: [45, 35, 15], plates: [45, 35, 25, 10, 5, 2.5] },
+  kg: {
+    defaultBar: 20, bars: [20, 15, 10], plates: [25, 20, 15, 10, 5, 2.5, 1.25],
+    dumbbellStep: 1, dumbbellMax: 50,
+    cableAddOns: [0.5, 1, 1.5, 2, 2.5],
+  },
+  lb: {
+    defaultBar: 45, bars: [45, 35, 15], plates: [45, 35, 25, 10, 5, 2.5],
+    dumbbellStep: 5, dumbbellMax: 120,
+    cableAddOns: [2.5, 5],
+  },
 };
 
 // Works in thousandths to avoid floating point errors (0.1 + 0.2 = 0.30000000000000004).
@@ -14,8 +22,9 @@ export function sumPlates(plates) {
   return fromMilli(plates.reduce((sum, p) => sum + toMilli(p), 0));
 }
 
-export function totalWeight(barWeight, plates) {
-  return fromMilli(toMilli(barWeight) + 2 * toMilli(sumPlates(plates)));
+/** Bar (or machine starting weight) + plates. sides = 2 for a barbell / hack squat, 1 for a T-bar. */
+export function totalWeight(barWeight, plates, sides = 2) {
+  return fromMilli(toMilli(barWeight) + sides * toMilli(sumPlates(plates)));
 }
 
 export function formatWeight(n) {
@@ -31,8 +40,8 @@ export function sortPlates(plates) {
  * Finds the plates per side needed to reach a target weight.
  * Returns { plates, achieved, exact }.
  */
-export function platesForTarget(target, barWeight, availablePlates) {
-  let remaining = Math.floor((toMilli(target) - toMilli(barWeight)) / 2);
+export function platesForTarget(target, barWeight, availablePlates, sides = 2) {
+  let remaining = Math.floor((toMilli(target) - toMilli(barWeight)) / sides);
   const plates = [];
   if (remaining > 0) {
     for (const plate of sortPlates(availablePlates)) {
@@ -43,7 +52,7 @@ export function platesForTarget(target, barWeight, availablePlates) {
       }
     }
   }
-  const achieved = totalWeight(barWeight, plates);
+  const achieved = totalWeight(barWeight, plates, sides);
   return { plates, achieved, exact: toMilli(achieved) === toMilli(target) };
 }
 

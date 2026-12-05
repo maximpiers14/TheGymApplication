@@ -8,3 +8,19 @@ export function formatDate(ts, options = { weekday: "short", day: "numeric", mon
 export function formatSet(set) {
   return set.weight ? `${formatWeight(set.weight)}×${set.reps || 0}` : `×${set.reps || 0}`;
 }
+
+/** The small line under a set's weight: how the weight was made. */
+export function formatWeightDetail(set, exerciseType) {
+  if (set.cable) {
+    const c = set.cable;
+    const addOns = c.addOns?.length ? ` + ${c.addOns.map(formatWeight).join(" + ")}` : "";
+    if (!c.pulleys) return `stack ${formatWeight(c.stack)}${addOns}`; // weight stack machine
+    const pulleys = `${c.pulleys} ${c.pulleys === 1 ? "pulley" : "pulleys"}`;
+    return `stack ${formatWeight(c.stack)}${addOns} · ${c.convert === false ? `${pulleys}, actual` : pulleys}`;
+  }
+  if (set.plates) {
+    return exerciseType === "barbell" ? `bar ${formatWeight(set.barWeight)}` : `start ${formatWeight(set.barWeight)}`;
+  }
+  if (exerciseType === "dumbbell" && set.weight != null) return "each";
+  return "";
+}

@@ -41,3 +41,23 @@ db.version(5).stores({
   templates: "++id, name",
   daily: "date",
 });
+
+// Version 6: "Weight stack machine" is merged into "Machine (weight stack)" (type "machine"),
+// and exercises get muscles: ["quads", "glutes", ...].
+db.version(6)
+  .stores({
+    exercises: "++id, name, type, createdAt",
+    workouts: "++id, date, status",
+    settings: "key",
+    templates: "++id, name",
+    daily: "date",
+  })
+  .upgrade(async (tx) => {
+    await tx.table("exercises").toCollection().modify((ex) => {
+      if (ex.type === "stack") ex.type = "machine";
+      if (!Array.isArray(ex.muscles)) ex.muscles = [];
+    });
+    await tx.table("workouts").toCollection().modify((w) => {
+      for (const e of w.entries ?? []) if (e.exerciseType === "stack") e.exerciseType = "machine";
+    });
+  });

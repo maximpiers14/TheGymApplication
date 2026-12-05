@@ -7,7 +7,8 @@ import { db } from "./db";
     name: "Push day" | null   (when started from a saved workout)
     entries: [{
       id, exerciseId, exerciseName, exerciseType, previous: "100×5, 100×5" | "",
-      sets: [{ id, reps, targetReps, weight, barWeight, plates }]
+      sets: [{ id, reps, targetReps, weight, barWeight, plates, cable }]
+      (cable = { stack, addOns, pulleys }; weight is then the 2-pulley weight)
     }]
   }
   A set counts as completed once it has reps filled in.
@@ -82,6 +83,8 @@ export function newSet(from) {
     weight: from?.weight ?? null,
     barWeight: from?.barWeight ?? null,
     plates: from?.plates ? [...from.plates] : null,
+    sides: from?.sides ?? null,
+    cable: from?.cable ? { ...from.cable, addOns: [...(from.cable.addOns ?? [])] } : null,
   };
 }
 
