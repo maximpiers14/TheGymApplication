@@ -1,39 +1,62 @@
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { deleteExercise, getExercise, typeLabel } from "../db/exercises";
 import ExerciseImage from "../components/ExerciseImage";
 import { MUSCLE_GROUPS } from "../db/muscles";
 import ExerciseProgress from "../components/ExerciseProgress";
+import { useSettings } from "../db/settings";
+import { formatRange, repRangeFor } from "../utils/repRange";
+import { BackLink, useGoBack } from "../ui/navigation";
+import { confirmDialog } from "../ui/dialog";
+import { stationLabel } from "../utils/cable";
 
 export default function ExerciseDetail() {
   const id = Number(useParams().id);
-  const navigate = useNavigate();
+  const goBack = useGoBack();
   const exercise = useLiveQuery(() => getExercise(id), [id]);
+  const settings = useSettings();
 
   if (exercise === undefined) return null; // still loading
   if (exercise === null) {
     return (
       <section>
-        <Link to="/exercises" className="back">‹ Exercises</Link>
+        <BackLink to="/exercises">‹ Back</BackLink>
         <p className="muted">This exercise doesn’t exist anymore.</p>
       </section>
     );
   }
 
   async function handleDelete() {
-    if (!window.confirm(`Delete “${exercise.name}”? This can’t be undone.`)) return;
+    const ok = await confirmDialog({
+      title: `Delete “${exercise.name}”?`,
+      message: "This can’t be undone. Your past workouts with this exercise are kept.",
+      confirmLabel: "Delete", danger: true,
+    });
+    if (!ok) return;
     await deleteExercise(id);
-    navigate("/exercises", { replace: true });
+    goBack("/exercises");
   }
 
   return (
     <section>
-      <Link to="/exercises" className="back">‹ Exercises</Link>
+      <BackLink to="/exercises">‹ Back</BackLink>
 
       <ExerciseImage blob={exercise.image} name={exercise.name} className="hero" />
 
-      <h1>{exercise.name}</h1>
+      <div className="title-row">
+        <h1>{exercise.name}</h1>
+        <Link to={`/exercises/${id}/edit`} className="btn btn-small">Edit</Link>
+      </div>
       <span className="badge">{typeLabel(exercise.type)}</span>
+      {repRangeFor(exercise, settings) && (
+        <span className="badge">
+          {formatRange(repRangeFor(exercise, settings))} reps{exercise.repRange ? "" : " (default)"}
+        </span>
+      )}
+
+      {exercise.type === "cable" && exercise.basePulleys && (
+        <span className="badge">Base: {stationLabel(exercise.basePulleys)}</span>
+      )}
 
       {exercise.muscles?.length > 0 && (
         <>
@@ -60,11 +83,10 @@ export default function ExerciseDetail() {
         <p className="muted">No explanation added.</p>
       )}
 
-      <ExerciseProgress exerciseId={id} />
+      <ExerciseProgress exercise={exercise} />
 
       <div className="actions">
-        <Link to={`/exercises/${id}/edit`} className="btn">Edit</Link>
-        <button type="button" className="btn btn-danger" onClick={handleDelete}>Delete</button>
+        <button type="button" className="btn btn-danger" onClick={handleDelete}>Delete exercise</button>
       </div>
     </section>
   );

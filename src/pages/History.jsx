@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { getFinishedWorkouts, workoutStats } from "../db/workouts";
-import { formatDate } from "../utils/format";
+import { formatDate, plural } from "../utils/format";
 
 export default function History() {
   const workouts = useLiveQuery(getFinishedWorkouts, []);
@@ -50,7 +50,7 @@ export default function History() {
                         {w.name || w.entries.map((e) => e.exerciseName).join(", ") || "Empty workout"}
                       </span>
                       <span className="muted small">
-                        {stats.exercises} exercises · {stats.sets} sets · {stats.volume.toLocaleString()} {w.unit}
+                        {plural(stats.exercises, "exercise")} · {plural(stats.sets, "set")} · {stats.volume.toLocaleString()} {w.unit}
                       </span>
                     </div>
                     <span className="chevron" aria-hidden="true">›</span>
@@ -64,3 +64,4 @@ export default function History() {
     </section>
   );
 }
+

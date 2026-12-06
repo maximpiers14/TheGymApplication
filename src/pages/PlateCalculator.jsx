@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import BarbellBuilder from "../components/BarbellBuilder";
 import { useSettings } from "../db/settings";
+import { BackLink } from "../ui/navigation";
 
 export default function PlateCalculator() {
   const settings = useSettings();
@@ -16,7 +16,7 @@ export default function PlateCalculator() {
 
   return (
     <section>
-      <Link to="/workout" className="back">‹ Workout</Link>
+      <BackLink to="/workout">‹ Back</BackLink>
       <h1>Plate calculator</h1>
       <BarbellBuilder value={barbell} onChange={setBarbell} settings={settings} />
     </section>

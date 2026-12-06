@@ -1,24 +1,31 @@
 import { useEffect, useState } from "react";
 import { defaultSettings, saveSettings, useSettings } from "../db/settings";
 import WeightListEditor from "../components/WeightListEditor";
+import DataBackup from "../components/DataBackup";
+import { REP_LIMIT } from "../utils/repRange";
+import { confirmDialog } from "../ui/dialog";
 import { formatWeight, parseWeight, sortPlates } from "../utils/barbell";
 
 export default function Settings() {
   const settings = useSettings();
   if (!settings) return null;
 
-  function changeUnit(unit) {
+  async function changeUnit(unit) {
     if (unit === settings.unit) return;
-    const ok = window.confirm(
-      `Switch to ${unit}? Your bars and plates will be reset to standard ${unit} values.`
-    );
+    const ok = await confirmDialog({
+      title: `Switch to ${unit}?`,
+      message: `Your bars and plates will be reset to standard ${unit} values.`,
+      confirmLabel: `Switch to ${unit}`,
+    });
     if (ok) saveSettings(defaultSettings(unit));
   }
 
-  function resetDefaults() {
-    if (window.confirm("Reset your bars and plates to the standard values?")) {
-      saveSettings(defaultSettings(settings.unit));
-    }
+  async function resetDefaults() {
+    const ok = await confirmDialog({
+      title: "Reset bars & plates?", message: "Your bars and plates go back to the standard values.",
+      confirmLabel: "Reset", danger: true,
+    });
+    if (ok) saveSettings(defaultSettings(settings.unit));
   }
 
   return (
@@ -33,6 +40,27 @@ export default function Settings() {
           </button>
         ))}
       </div>
+
+      <h2 className="section-title">Rep range</h2>
+      <p className="muted small">
+        For progressive overload. Before each exercise you see what you did last time and what to do
+        today: you reached the top of the range → go up in weight, under the range → go down.
+        You can give an exercise its own range when you edit it.
+      </p>
+      <div className="segmented" style={{ marginTop: 8 }}>
+        <button type="button" className={settings.repRangeOn ? "active" : ""}
+          onClick={() => saveSettings({ repRangeOn: true })}>On</button>
+        <button type="button" className={!settings.repRangeOn ? "active" : ""}
+          onClick={() => saveSettings({ repRangeOn: false })}>Off</button>
+      </div>
+      {settings.repRangeOn && (
+        <div className="settings-grid" style={{ marginTop: 10 }}>
+          <NumberSetting label="From" unit="reps" value={settings.repMin} min={1} max={REP_LIMIT} whole
+            onSave={(repMin) => saveSettings({ repMin, repMax: Math.max(repMin, settings.repMax), repRangeCustom: true })} />
+          <NumberSetting label="To" unit="reps" value={settings.repMax} min={1} max={REP_LIMIT} whole
+            onSave={(repMax) => saveSettings({ repMax, repMin: Math.min(repMax, settings.repMin), repRangeCustom: true })} />
+        </div>
+      )}
 
       <h2 className="section-title">Default starting weight</h2>
       <p className="muted small">Every new barbell starts with this bar.</p>
@@ -66,17 +94,31 @@ export default function Settings() {
           onSave={(dumbbellMax) => saveSettings({ dumbbellMax })} />
       </div>
 
-      <h2 className="section-title">Cable extra plates</h2>
+      <h2 className="section-title">Cable stations</h2>
       <p className="muted small">
-        Small plates you can put on top of a cable stack. Cable weights are converted to a
-        2-pulley cable: (stack + extra plates) × pulleys ÷ 2.
+        A cable with 2 pulleys feels heavier than one with 4 pulleys. Each cable exercise has a
+        base station (choose it when you edit the exercise). On the other station the app
+        estimates what weight to pick, and those sets don’t count as your best.
       </p>
+      <div className="settings-grid" style={{ marginTop: 10 }}>
+        <NumberSetting label="2 pulleys feels heavier by" unit="%" value={settings.pulleyDifference} min={0} max={100}
+          onSave={(pulleyDifference) => saveSettings({ pulleyDifference })} />
+      </div>
+      <p className="muted small hint-text">
+        Used until you have done an exercise on both stations; after that the app uses your own sets.
+      </p>
+
+      <h2 className="section-title">Cable extra plates</h2>
+      <p className="muted small">Small plates you can put on top of a cable stack.</p>
       <span className="label settings-label">Your extra plates</span>
       <WeightListEditor values={settings.cableAddOns} unit={settings.unit} placeholder="Add an add-on plate"
         onChange={(cableAddOns) => saveSettings({ cableAddOns })} />
 
       <h2 className="section-title">Daily calorie goal</h2>
       <CalorieGoal goal={settings.calorieGoal} />
+
+      <h2 className="section-title">Import / export data</h2>
+      <DataBackup />
     </section>
   );
 }

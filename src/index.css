@@ -653,3 +653,110 @@ textarea.input { resize: vertical; }
 .muscle-group-label { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
 .muscle-group-label .count { background: var(--accent); color: #0b0b0b; border-radius: 999px; padding: 0 7px; font-size: 0.7rem; }
 .muscle-summary { display: flex; flex-direction: column; gap: 10px; }
+
+/* ---------- Data import / export ---------- */
+.success { color: var(--accent); }
+.data-buttons .btn { flex: 1; }
+.import-summary { flex-direction: column; align-items: stretch; gap: 8px; margin-top: 12px; }
+.import-summary:active { background: inherit; }
+.import-summary ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.import-summary .row .btn { flex: 1; }
+
+/* ---------- Rep range hints ---------- */
+.best-set { color: var(--text, #f4f4f5); font-weight: 600; }
+/* Advice for today, from last time */
+.advice {
+  margin: 4px 0 10px; padding: 8px 10px; border-radius: 10px;
+  font-size: 0.85rem; font-weight: 600; background: var(--bg); border-left: 3px solid var(--border);
+}
+.advice-up { color: var(--accent); border-left-color: var(--accent); }
+.advice-down { color: #fbbf24; border-left-color: #fbbf24; }
+.advice-ok { color: var(--muted); font-weight: 400; }
+.off-base { color: #fbbf24; }
+
+/* Cable: estimate for another station */
+.station-note {
+  margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--bg);
+  border: 1px solid var(--border); font-size: 0.9rem;
+}
+.station-note strong { color: var(--accent); }
+.station-note .btn { margin-top: 8px; }
+
+/* Chart legend */
+.chart-legend { display: flex; gap: 14px; font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+.chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.rep-range-inputs { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.rep-range-inputs .input { width: 80px; text-align: center; font-weight: 700; }
+.badge + .badge { margin-left: 6px; }
+.weight-value { white-space: nowrap; }
+
+/* ---------- In-app questions (dialogs) ---------- */
+.dialog-backdrop {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+}
+.dialog {
+  width: 100%; max-width: 380px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  padding: 20px; display: flex; flex-direction: column; gap: 12px;
+}
+.dialog h2 { font-size: 1.15rem; }
+.dialog p { line-height: 1.4; }
+.dialog-buttons { display: flex; gap: 10px; margin-top: 6px; }
+.dialog-buttons .btn { flex: 1; }
+.btn-danger-solid { background: #dc2626; border-color: #dc2626; color: #fff; }
+
+/* ---------- "Undo" message ---------- */
+.toast {
+  position: fixed; z-index: 40;
+  left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--inset-bottom) + 68px);
+  width: calc(100% - 32px); max-width: 560px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 10px 10px 16px;
+  background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+.toast-action {
+  background: none; border: none; color: var(--accent);
+  font: inherit; font-weight: 700; padding: 8px 10px; cursor: pointer;
+}
+
+/* ---------- Tab bar extras ---------- */
+.tabbar a { position: relative; }
+.tab-dot {
+  position: absolute; top: 10px; margin-left: 3px;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+}
+body.typing .tabbar { display: none; }
+body.typing .toast { bottom: 16px; }
+
+/* ---------- Bars that stay visible ---------- */
+.sticky-top {
+  position: sticky; top: -16px; z-index: 10;
+  margin: -16px -16px 12px; padding: 16px;
+  background: var(--bg); border-bottom: 1px solid var(--border);
+}
+.sticky-bottom {
+  position: sticky; bottom: -16px; z-index: 10;
+  margin: 0 -16px -16px; padding: 12px 16px 16px;
+  background: var(--bg); border-top: 1px solid var(--border);
+}
+.header-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+.title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.title-row h1 { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- Exercise info during a workout ---------- */
+.entry-info-btn {
+  display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0;
+  background: none; border: none; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer;
+}
+.info-hint { color: var(--muted); font-size: 0.75rem; }
+.info-sheet .hero { margin-bottom: 12px; }
+.info-sheet .badge + .badge { margin-left: 6px; }
+.picker-create { margin-bottom: 12px; }
+.menu-list { display: flex; flex-direction: column; gap: 8px; }
+.workout-title { flex: 1; min-width: 0; }

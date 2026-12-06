@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { deleteTemplate, getTemplate, saveTemplate } from "../db/templates";
 import { getAllExercises, typeLabel } from "../db/exercises";
 import ExercisePicker from "../components/workout/ExercisePicker";
 import ExerciseImage from "../components/ExerciseImage";
+import { BackLink, useGoBack, useLeaveGuard } from "../ui/navigation";
+import { confirmDialog } from "../ui/dialog";
 
 const MAX_SETS = 20;
 
@@ -14,18 +16,28 @@ export default function TemplateEdit() {
   const isEdit = params.id !== undefined;
   const id = Number(params.id);
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const allExercises = useLiveQuery(getAllExercises, []);
 
   const [template, setTemplate] = useState(isEdit ? null : { name: "", exercises: [] });
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [initial, setInitial] = useState(isEdit ? null : JSON.stringify({ name: "", exercises: [] }));
+
+  // Unsaved changes? Then leaving asks "Discard changes?" first.
+  const dirty = !!template && initial != null && !saving
+    && JSON.stringify({ name: template.name, exercises: template.exercises }) !== initial;
+  useLeaveGuard(dirty);
 
   useEffect(() => {
     if (!isEdit) return;
     getTemplate(id).then((t) => {
       if (!t) navigate("/workout", { replace: true });
-      else setTemplate(t);
+      else {
+        setTemplate(t);
+        setInitial(JSON.stringify({ name: t.name, exercises: t.exercises }));
+      }
     });
   }, [isEdit, id, navigate]);
 
@@ -61,18 +73,23 @@ export default function TemplateEdit() {
     if (items.length === 0) return setError("Add at least one exercise.");
     setSaving(true);
     await saveTemplate(template);
-    navigate("/workout", { replace: true });
+    goBack("/workout"); // back to where you came from
   }
 
   async function handleDelete() {
-    if (!window.confirm(`Delete the saved workout “${template.name}”? Your past workouts are kept.`)) return;
+    const ok = await confirmDialog({
+      title: `Delete “${template.name}”?`, message: "Your past workouts are kept.",
+      confirmLabel: "Delete", danger: true,
+    });
+    if (!ok) return;
+    setSaving(true); // no "Discard changes?" question
     await deleteTemplate(id);
-    navigate("/workout", { replace: true });
+    goBack("/workout");
   }
 
   return (
     <section>
-      <Link to="/workout" className="back">‹ Cancel</Link>
+      <BackLink to="/workout">‹ Cancel</BackLink>
       <h1>{isEdit ? "Edit saved workout" : "New saved workout"}</h1>
 
       <form className="form" onSubmit={handleSave}>
@@ -126,14 +143,16 @@ export default function TemplateEdit() {
 
         {error && <p className="error">{error}</p>}
 
-        <button type="submit" className="btn btn-primary btn-block" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
-        </button>
         {isEdit && (
           <button type="button" className="btn btn-block btn-danger discard" onClick={handleDelete}>
             Delete saved workout
           </button>
         )}
+        <div className="sticky-bottom">
+          <button type="submit" className="btn btn-primary btn-block" disabled={saving}>
+            {saving ? "Saving…" : "Save"}
+          </button>
+        </div>
       </form>
 
       {picking && <ExercisePicker onPick={addExercise} onClose={() => setPicking(false)} />}

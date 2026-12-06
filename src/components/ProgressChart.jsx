@@ -7,8 +7,11 @@ const W = 340;
 const H = 180;
 const PAD = { left: 38, right: 14, top: 24, bottom: 26 };
 const LINE_COLOR = "#1fae57"; // validated for contrast on the dark surface
+const OTHER_COLOR = "#b07cff"; // other cable station: hollow dots
 
-export default function ProgressChart({ points, unit, label }) {
+// points: [{ date, value, other?, note? }]. "other" points (a cable on another station than the
+// base) are drawn as hollow dots, not part of the line; mainLabel/otherLabel name them in a legend.
+export default function ProgressChart({ points, unit, label, mainLabel = null, otherLabel = null }) {
   const svgRef = useRef(null);
   const [active, setActive] = useState(null);
 
@@ -23,7 +26,9 @@ export default function ProgressChart({ points, unit, label }) {
   const x = (d) => PAD.left + (maxX === minX ? plotW / 2 : ((d - minX) / (maxX - minX)) * plotW);
   const y = (v) => PAD.top + plotH - ((v - lo) / (hi - lo)) * plotH;
 
-  const path = points.map((p, i) => `${i ? "L" : "M"}${x(p.date).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
+  const main = points.filter((p) => !p.other);
+  const hasOther = main.length < points.length;
+  const path = main.map((p, i) => `${i ? "L" : "M"}${x(p.date).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
 
   function nearest(event) {
     const rect = svgRef.current.getBoundingClientRect();
@@ -43,14 +48,15 @@ export default function ProgressChart({ points, unit, label }) {
   }
 
   const point = active != null ? points[active] : null;
-  const last = points[points.length - 1];
+  const last = main[main.length - 1] ?? points[points.length - 1];
+  const lastIndex = points.indexOf(last);
   const tipLeft = point ? Math.min(85, Math.max(15, (x(point.date) / W) * 100)) : 0;
 
   return (
     <div className="chart">
       {point && (
         <div className="chart-tooltip" style={{ left: `${tipLeft}%` }}>
-          <strong>{fmt(point.value)} {unit}</strong>
+          <strong>{fmt(point.value)} {unit}{point.note ? ` · ${point.note}` : ""}</strong>
           <span>{formatDate(point.date, { day: "numeric", month: "short", year: "numeric" })}</span>
         </div>
       )}
@@ -92,12 +98,15 @@ export default function ProgressChart({ points, unit, label }) {
         )}
 
         <path d={path} fill="none" stroke={LINE_COLOR} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        {points.map((p, i) => (
+        {points.map((p, i) => (p.other ? (
+          <circle key={i} cx={x(p.date)} cy={y(p.value)} r={i === active ? 6 : 4.5}
+            fill="#1a1a1a" stroke={OTHER_COLOR} strokeWidth="2" />
+        ) : (
           <circle key={i} cx={x(p.date)} cy={y(p.value)} r={i === active ? 6 : 4}
             fill={LINE_COLOR} stroke="#1a1a1a" strokeWidth="2" />
-        ))}
+        )))}
         {/* Latest value, labelled directly (hidden while the tooltip shows it) */}
-        {active !== points.length - 1 && (
+        {active !== lastIndex && (
           <text x={x(last.date)} y={y(last.value) - 11} fill="#eee" fontSize="11" fontWeight="700"
             stroke="#111" strokeWidth="3" paintOrder="stroke" strokeLinejoin="round"
             textAnchor={points.length > 1 ? "end" : "middle"}>
@@ -105,6 +114,12 @@ export default function ProgressChart({ points, unit, label }) {
           </text>
         )}
       </svg>
+      {hasOther && mainLabel && (
+        <div className="chart-legend">
+          <span><i className="legend-dot" style={{ background: LINE_COLOR }} />{mainLabel}</span>
+          <span><i className="legend-dot" style={{ border: `2px solid ${OTHER_COLOR}` }} />{otherLabel} (not counted)</span>
+        </div>
+      )}
     </div>
   );
 }

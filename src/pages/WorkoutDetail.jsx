@@ -5,17 +5,20 @@ import { formatWeight } from "../utils/barbell";
 import { formatDate, formatWeightDetail } from "../utils/format";
 import StatTile from "../components/StatTile";
 import { saveTemplate, templateFromWorkout } from "../db/templates";
+import { BackLink, useGoBack } from "../ui/navigation";
+import { confirmDialog, promptDialog } from "../ui/dialog";
 
 export default function WorkoutDetail() {
   const id = Number(useParams().id);
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const workout = useLiveQuery(() => getWorkout(id), [id]);
 
   if (workout === undefined) return null;
   if (workout === null || workout.status !== "finished") {
     return (
       <section>
-        <Link to="/history" className="back">‹ History</Link>
+        <BackLink to="/history">‹ Back</BackLink>
         <p className="muted">This workout doesn’t exist anymore.</p>
       </section>
     );
@@ -24,23 +27,33 @@ export default function WorkoutDetail() {
   const stats = workoutStats(workout);
 
   async function handleSaveAsTemplate() {
-    const name = window.prompt("Name for this saved workout:", workout.name || "");
-    if (!name?.trim()) return;
+    const name = await promptDialog({
+      title: "Save as saved workout",
+      message: "Start it later with one tap, with the same exercises and number of sets.",
+      initial: workout.name || "", placeholder: "e.g. Push day", maxLength: 40, confirmLabel: "Next",
+    });
+    if (!name) return;
     const templateId = await saveTemplate(templateFromWorkout(workout, name));
     navigate(`/templates/${templateId}/edit`);
   }
 
   async function handleDelete() {
-    if (!window.confirm("Delete this workout? This can’t be undone.")) return;
+    const ok = await confirmDialog({
+      title: "Delete this workout?", message: "This can’t be undone.", confirmLabel: "Delete", danger: true,
+    });
+    if (!ok) return;
     await deleteWorkout(id);
-    navigate("/history", { replace: true });
+    goBack("/history");
   }
 
   return (
     <section>
-      <Link to="/history" className="back">‹ History</Link>
+      <BackLink to="/history">‹ Back</BackLink>
       {workout.name && <span className="badge">{workout.name}</span>}
-      <h1>{formatDate(workout.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h1>
+      <div className="title-row">
+        <h1>{formatDate(workout.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h1>
+        <Link to={`/history/${id}/edit`} className="btn btn-small">Edit</Link>
+      </div>
 
       <div className="stats stats-3 stats-card">
         <StatTile label="Exercises" value={stats.exercises} />
@@ -93,8 +106,7 @@ export default function WorkoutDetail() {
         Save as saved workout
       </button>
       <div className="actions">
-        <Link to={`/history/${id}/edit`} className="btn">Edit</Link>
-        <button type="button" className="btn btn-danger" onClick={handleDelete}>Delete</button>
+        <button type="button" className="btn btn-danger" onClick={handleDelete}>Delete workout</button>
       </div>
     </section>
   );

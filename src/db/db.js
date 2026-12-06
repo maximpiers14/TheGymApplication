@@ -1,4 +1,5 @@
 import Dexie from "dexie";
+import { unconvertCableSet } from "../utils/cable";
 
 // The app's local database (IndexedDB). Data stays on the device and survives restarts.
 export const db = new Dexie("GymTracker");
@@ -59,5 +60,21 @@ db.version(6)
     });
     await tx.table("workouts").toCollection().modify((w) => {
       for (const e of w.entries ?? []) if (e.exerciseType === "stack") e.exerciseType = "machine";
+    });
+  });
+
+// Version 7: cable weights are saved as what is on the stack (before, they were
+// recalculated to 2 pulleys), so different cable stations can be told apart.
+db.version(7)
+  .stores({
+    exercises: "++id, name, type, createdAt",
+    workouts: "++id, date, status",
+    settings: "key",
+    templates: "++id, name",
+    daily: "date",
+  })
+  .upgrade(async (tx) => {
+    await tx.table("workouts").toCollection().modify((w) => {
+      for (const e of w.entries ?? []) e.sets = (e.sets ?? []).map(unconvertCableSet);
     });
   });

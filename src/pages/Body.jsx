@@ -8,6 +8,8 @@ import { formatDate } from "../utils/format";
 import StatTile from "../components/StatTile";
 import WeightChart from "../components/charts/WeightChart";
 import CaloriesChart from "../components/charts/CaloriesChart";
+import { confirmDialog } from "../ui/dialog";
+import { useRemembered } from "../ui/navigation";
 
 const RANGES = [
   { key: "1W", label: "1W", days: 7 },
@@ -21,7 +23,7 @@ const RECENT = 14;
 export default function Body() {
   const settings = useSettings();
   const days = useAllDays();
-  const [rangeKey, setRangeKey] = useState("1M");
+  const [rangeKey, setRangeKey] = useRemembered("body-range", "1M");
   const formRef = useRef(null);
 
   // ---------- Log form ----------
@@ -62,7 +64,12 @@ export default function Body() {
   }
 
   async function removeDay(key) {
-    if (!window.confirm(`Delete the entry for ${formatDate(fromKey(key), { day: "numeric", month: "long" })}?`)) return;
+    const ok = await confirmDialog({
+      title: `Delete ${formatDate(fromKey(key), { day: "numeric", month: "long" })}?`,
+      message: "The body weight and calories of this day are removed.",
+      confirmLabel: "Delete", danger: true,
+    });
+    if (!ok) return;
     await deleteDay(key);
     if (key === date) { setWeightText(""); setCaloriesText(""); }
   }

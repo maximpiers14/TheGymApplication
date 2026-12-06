@@ -3,13 +3,16 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useSettings } from "../db/settings";
 import { countSets, getWorkout, isSetComplete, removeEmptySets, saveWorkout } from "../db/workouts";
 import WorkoutEditor from "../components/workout/WorkoutEditor";
-import { formatDate } from "../utils/format";
+import { formatDate, plural } from "../utils/format";
+import { useGoBack } from "../ui/navigation";
+import { confirmDialog } from "../ui/dialog";
 
 // Edit a finished workout. Changes are saved immediately, like during a workout.
 export default function WorkoutEdit() {
   const id = Number(useParams().id);
   const navigate = useNavigate();
   const settings = useSettings();
+  const goBack = useGoBack();
   const [workout, setWorkout] = useState(undefined);
 
   useEffect(() => {
@@ -27,15 +30,21 @@ export default function WorkoutEdit() {
 
   async function handleDone() {
     const empty = countSets(workout, (s) => !isSetComplete(s));
-    if (empty && !window.confirm(`${empty} set(s) without reps will be removed. Continue?`)) return;
+    if (empty) {
+      const ok = await confirmDialog({
+        title: "Save changes?", message: `${plural(empty, "set")} without reps will be removed.`,
+        confirmLabel: "Save", cancelLabel: "Keep editing",
+      });
+      if (!ok) return;
+    }
     await saveWorkout({ ...workout, entries: removeEmptySets(workout.entries) });
-    navigate(`/history/${id}`, { replace: true });
+    goBack(`/history/${id}`); // back to the workout you came from
   }
 
   return (
     <section>
-      <header className="page-header workout-header">
-        <div>
+      <header className="page-header workout-header sticky-top">
+        <div className="workout-title">
           <h1>Edit workout</h1>
           <span className="muted small">{formatDate(workout.date, { weekday: "long", day: "numeric", month: "long" })}</span>
         </div>

@@ -4,7 +4,8 @@ import BarbellBuilder from "../BarbellBuilder";
 import DumbbellPicker from "../DumbbellPicker";
 import CablePicker from "../CablePicker";
 import { formatWeight, parseWeight, totalWeight } from "../../utils/barbell";
-import { cableWeight } from "../../utils/cable";
+import { cableWeight, estimateOnStation, stationLabel } from "../../utils/cable";
+import { bestOf } from "../../db/workouts";
 
 const MODE_LABELS = {
   plates: "Load plates",
@@ -41,7 +42,8 @@ function initialMode(set, modes) {
 }
 
 // Choose the weight for one set.
-export default function WeightSheet({ set, exerciseType, settings, onSave, onClose }) {
+// coach: what earlier sessions say (base cable station, last sets), see exerciseCoach().
+export default function WeightSheet({ set, exerciseType, settings, coach = null, onSave, onClose }) {
   const { unit } = settings;
   const modes = MODES_FOR_TYPE[exerciseType] ?? MODES_FOR_TYPE.other;
   const [mode, setMode] = useState(() => initialMode(set, modes));
@@ -56,8 +58,8 @@ export default function WeightSheet({ set, exerciseType, settings, onSave, onClo
     set.cable
       ? { ...set.cable, addOns: [...(set.cable.addOns ?? [])] }
       : exerciseType === "machine" || exerciseType === "stack"
-        ? { stack: null, addOns: [], pulleys: null, convert: false }
-        : { stack: null, addOns: [], pulleys: 2 }
+        ? { stack: null, addOns: [], pulleys: null }
+        : { stack: null, addOns: [], pulleys: coach?.base ?? 2 }
   );
   const [number, setNumber] = useState(set.weight != null ? String(set.weight) : "");
   const [error, setError] = useState("");
@@ -90,7 +92,8 @@ export default function WeightSheet({ set, exerciseType, settings, onSave, onClo
         return;
       }
       // A weight stack machine has no pulleys: the weight is stack + extra plates.
-      const saved = mode === "stack" ? { ...cable, pulleys: null, convert: false } : cable;
+      const { convert, ...rest } = cable; // eslint-disable-line no-unused-vars -- old sets had a "convert" setting
+      const saved = mode === "stack" ? { ...rest, pulleys: null } : rest;
       onSave({ ...none, weight: cableWeight(saved), cable: saved });
       return;
     }
@@ -110,6 +113,7 @@ export default function WeightSheet({ set, exerciseType, settings, onSave, onClo
     <Sheet
       title="Set weight"
       onClose={onClose}
+      closeOnBackdrop={false}
       footer={<button type="button" className="btn btn-primary btn-block" onClick={save}>Done</button>}
     >
       {modes.length > 1 && (
@@ -129,7 +133,11 @@ export default function WeightSheet({ set, exerciseType, settings, onSave, onClo
       {mode === "dumbbell" && <DumbbellPicker value={dumbbell} onChange={setDumbbell} settings={settings} />}
       {(mode === "cable" || mode === "stack") && (
         <CablePicker value={cable} onChange={(c) => { setCable(c); setError(""); }} settings={settings}
-          withPulleys={mode === "cable"} />
+          withPulleys={mode === "cable"}
+          stationNote={mode === "cable" && (
+            <StationNote coach={coach} pulleys={cable.pulleys} unit={unit}
+              onUse={(w) => { setCable({ ...cable, stack: w, addOns: [] }); setError(""); }} />
+          )} />
       )}
       {mode === "number" && (
         <>
@@ -147,5 +155,39 @@ export default function WeightSheet({ set, exerciseType, settings, onSave, onClo
       )}
       {error && <p className="error">{error}</p>}
     </Sheet>
+  );
+}
+
+/**
+ * On another cable station than the base: what weight to try there, estimated from
+ * your last sets on the base station. Those sets don't count as your best.
+ */
+function StationNote({ coach, pulleys, unit, onUse }) {
+  const base = coach?.base;
+  if (!base || !pulleys || pulleys === base) return null;
+  const top = coach.last ? bestOf(coach.last.sets) : null;
+  const factor = coach.factor?.factor ?? 1.1;
+  const estimate = top?.weight ? estimateOnStation(top, base, pulleys, factor) : null;
+  const percent = Math.round(Math.abs(factor - 1) * 100);
+  return (
+    <div className="station-note" role="note">
+      {estimate ? (
+        <>
+          Base ({stationLabel(base)}): last time {formatWeight(top.weight)} {unit} × {top.reps}
+          {" "}→ on {stationLabel(pulleys)} try about <strong>{formatWeight(estimate)} {unit}</strong> for {top.reps} reps.
+          <p className="muted small" style={{ margin: "4px 0 0" }}>
+            {coach.factor?.learned
+              ? `Based on your own sets: 2 pulleys feels about ${percent}% ${factor >= 1 ? "heavier" : "lighter"} here.`
+              : `2 pulleys feels about ${percent}% heavier (you can change this in Settings).`}
+            {" "}Sets on {stationLabel(pulleys)} don’t count as your best.
+          </p>
+          <button type="button" className="btn btn-small" onClick={() => onUse(estimate)}>
+            Use {formatWeight(estimate)} {unit}
+          </button>
+        </>
+      ) : (
+        <>Your base station is {stationLabel(base)}. Sets on {stationLabel(pulleys)} don’t count as your best.</>
+      )}
+    </div>
   );
 }

@@ -1,15 +1,16 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { getAllExercises, typeLabel } from "../db/exercises";
 import { musclesText } from "../db/muscles";
 import ExerciseImage from "../components/ExerciseImage";
+import { useRemembered } from "../ui/navigation";
 import ExerciseFilters, { EMPTY_FILTERS, filterExercises, hasFilters } from "../components/ExerciseFilters";
 
 export default function ExerciseList() {
   // useLiveQuery re-runs automatically whenever the exercises table changes.
   const exercises = useLiveQuery(getAllExercises, []);
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  // Remembered while the app is open, so they're still there when you come back.
+  const [filters, setFilters] = useRemembered("exercise-filters", EMPTY_FILTERS);
 
   if (exercises === undefined) return null; // still loading
 

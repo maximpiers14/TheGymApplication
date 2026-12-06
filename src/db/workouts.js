@@ -8,7 +8,7 @@ import { db } from "./db";
     entries: [{
       id, exerciseId, exerciseName, exerciseType, previous: "100×5, 100×5" | "",
       sets: [{ id, reps, targetReps, weight, barWeight, plates, cable }]
-      (cable = { stack, addOns, pulleys }; weight is then the 2-pulley weight)
+      (cable = { stack, addOns, pulleys }; weight is what is on the stack)
     }]
   }
   A set counts as completed once it has reps filled in.
@@ -148,6 +148,42 @@ export async function getExerciseHistory(exerciseId) {
     }
   }
   return sessions;
+}
+
+/** Is set a better than set b? Heavier wins; at the same weight, more reps wins. */
+export function isBetterSet(a, b) {
+  const wa = Number(a.weight) || 0;
+  const wb = Number(b.weight) || 0;
+  return wa !== wb ? wa > wb : (Number(a.reps) || 0) > (Number(b.reps) || 0);
+}
+
+/** The best of some sets ({ weight, reps }), or null. */
+export function bestOf(sets) {
+  let best = null;
+  for (const s of sets) {
+    if (!isSetComplete(s)) continue;
+    if (!best || isBetterSet(s, best)) best = s;
+  }
+  return best ? { weight: best.weight, reps: Number(best.reps) } : null;
+}
+
+/**
+ * Finished sessions per exercise, newest first: Map exerciseId → [{ workoutId, date, sets }]
+ * (completed sets only). Only workouts in `unit`, without `excludeWorkoutId`, and
+ * (when editing an old workout) only those before `before`.
+ */
+export async function getSessionsByExercise(unit, { excludeWorkoutId = null, before = Infinity } = {}) {
+  const map = new Map();
+  for (const w of await getFinishedWorkouts()) {
+    if (w.id === excludeWorkoutId || w.unit !== unit || w.date >= before) continue;
+    for (const entry of w.entries) {
+      const sets = entry.sets.filter(isSetComplete);
+      if (!sets.length) continue;
+      if (!map.has(entry.exerciseId)) map.set(entry.exerciseId, []);
+      map.get(entry.exerciseId).push({ workoutId: w.id, date: w.date, sets });
+    }
+  }
+  return map;
 }
 
 /** Estimated one-rep max (Epley formula). */

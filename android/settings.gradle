@@ -1,3 +1,9 @@
+// Lets Gradle download the exact Java version a plugin asks for (the Capacitor
+// Filesystem plugin needs Java 21; Android Studio comes with a newer one).
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
 include ':app'
 
 apply from: 'capacitor.settings.gradle'

@@ -24,25 +24,29 @@ export async function getExercise(id) {
   return (await db.exercises.get(id)) ?? null;
 }
 
-export async function addExercise({ name, description, type, image, muscles }) {
+export async function addExercise({ name, description, type, image, muscles, repRange, basePulleys }) {
   const now = Date.now();
   return db.exercises.add({
     name: name.trim(),
     description: description.trim(),
     type,
     muscles: muscles ?? [],
+    repRange: repRange ?? null, // { min, max }, or null = use the default from Settings
+    basePulleys: basePulleys ?? null, // cables: base station, 2 or 4 pulleys (null = the one used most)
     image: image ?? null, // a compressed JPEG Blob, or null
     createdAt: now,
     updatedAt: now,
   });
 }
 
-export async function updateExercise(id, { name, description, type, image, muscles }) {
+export async function updateExercise(id, { name, description, type, image, muscles, repRange, basePulleys }) {
   return db.exercises.update(id, {
     name: name.trim(),
     description: description.trim(),
     type,
     muscles: muscles ?? [],
+    repRange: repRange ?? null, // { min, max }, or null = use the default from Settings
+    basePulleys: basePulleys ?? null, // cables: base station, 2 or 4 pulleys (null = the one used most)
     image: image ?? null,
     updatedAt: Date.now(),
   });

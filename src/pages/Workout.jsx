@@ -8,12 +8,15 @@ import {
 import { getTemplates } from "../db/templates";
 import WorkoutEditor from "../components/workout/WorkoutEditor";
 import StatTile from "../components/StatTile";
-import { formatDate } from "../utils/format";
+import Sheet from "../components/Sheet";
+import { confirmDialog } from "../ui/dialog";
+import { formatDate, plural } from "../utils/format";
 
 export default function Workout() {
   const settings = useSettings();
   const [workout, setWorkout] = useState(undefined); // undefined = loading, null = none active
   const [lastSummary, setLastSummary] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // Load the workout in progress (if any) when the page opens.
   useEffect(() => {
@@ -41,45 +44,76 @@ export default function Workout() {
 
   async function handleFinish() {
     if (countSets(workout, isSetComplete) === 0) {
-      if (window.confirm("No sets have reps filled in. Discard this workout?")) await discard(true);
+      const ok = await confirmDialog({
+        title: "Nothing to save",
+        message: "No sets have reps filled in yet. Discard this workout?",
+        confirmLabel: "Discard", cancelLabel: "Keep going", danger: true,
+      });
+      if (ok) await discard(true);
       return;
     }
     const empty = countSets(workout, (s) => !isSetComplete(s));
-    const msg = empty
-      ? `Finish workout? ${empty} set(s) without reps will be removed.`
-      : "Finish workout?";
-    if (!window.confirm(msg)) return;
+    const ok = await confirmDialog({
+      title: "Finish workout?",
+      message: empty
+        ? `${plural(empty, "set")} without reps will be removed.`
+        : "Your workout will be saved to History.",
+      confirmLabel: "Finish", cancelLabel: "Keep going",
+    });
+    if (!ok) return;
     const finished = await finishWorkout(workout);
     setLastSummary({ ...workoutStats(finished), id: finished.id });
     setWorkout(null);
   }
 
   async function discard(skipConfirm = false) {
-    if (!skipConfirm && !window.confirm("Discard this workout? Everything in it will be deleted.")) return;
+    setMenuOpen(false);
+    if (!skipConfirm) {
+      const ok = await confirmDialog({
+        title: "Discard workout?",
+        message: "Everything in this workout will be deleted.",
+        confirmLabel: "Discard", cancelLabel: "Keep going", danger: true,
+      });
+      if (!ok) return;
+    }
     await deleteWorkout(workout.id);
     setWorkout(null);
   }
 
   return (
     <section>
-      <header className="page-header workout-header">
-        <div>
+      {/* Stays at the top while you scroll, so Finish is always in reach. */}
+      <header className="page-header workout-header sticky-top">
+        <div className="workout-title">
           <h1>{workout.name || "Workout"}</h1>
           <span className="muted small">
             {formatDate(workout.date, { weekday: "long", day: "numeric", month: "long" })}
           </span>
         </div>
-        <button type="button" className="btn btn-primary" onClick={handleFinish}>Finish</button>
+        <div className="header-actions">
+          <button type="button" className="icon-btn" aria-label="More options" onClick={() => setMenuOpen(true)}>⋯</button>
+          <button type="button" className="btn btn-primary" onClick={handleFinish}>Finish</button>
+        </div>
       </header>
 
       <WorkoutEditor workout={workout} setWorkout={setWorkout} settings={settings} />
 
-      <button type="button" className="btn btn-block btn-danger discard" onClick={() => discard()}>
-        Discard workout
-      </button>
+      {menuOpen && (
+        <Sheet title="Workout" onClose={() => setMenuOpen(false)}>
+          <div className="menu-list">
+            <button type="button" className="btn btn-block btn-primary" onClick={() => { setMenuOpen(false); handleFinish(); }}>
+              Finish workout
+            </button>
+            <button type="button" className="btn btn-block btn-danger" onClick={() => discard()}>
+              Discard workout
+            </button>
+          </div>
+        </Sheet>
+      )}
     </section>
   );
 }
+
 
 function StartScreen({ summary, onStart }) {
   const templates = useLiveQuery(getTemplates, []);

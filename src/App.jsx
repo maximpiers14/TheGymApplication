@@ -1,4 +1,6 @@
-import { Routes, Route, NavLink, Navigate } from "react-router-dom";
+import { useEffect } from "react";
+import { Routes, Route, NavLink, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useLiveQuery } from "dexie-react-hooks";
 import ExerciseList from "./pages/ExerciseList";
 import ExerciseDetail from "./pages/ExerciseDetail";
 import ExerciseForm from "./pages/ExerciseForm";
@@ -10,6 +12,11 @@ import WorkoutDetail from "./pages/WorkoutDetail";
 import WorkoutEdit from "./pages/WorkoutEdit";
 import Settings from "./pages/Settings";
 import Body from "./pages/Body";
+import { db } from "./db/db";
+import { connectRouter } from "./utils/backButton";
+import { DialogHost } from "./ui/dialog";
+import { hideToast, ToastHost } from "./ui/toast";
+import { canLeave, ScrollManager, useHideTabsWhileTyping } from "./ui/navigation";
 
 const tabs = [
   { to: "/exercises", label: "Exercises" },
@@ -20,8 +27,29 @@ const tabs = [
 ];
 
 export default function App() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  // Is a workout in progress? Shown as a dot on the Workout tab.
+  const workoutActive = useLiveQuery(() => db.workouts.where("status").equals("active").count(), []) > 0;
+
+  useEffect(() => connectRouter(navigate), [navigate]);
+  useEffect(() => hideToast(), [location.pathname]); // an "Undo" only makes sense on its own page
+  useHideTabsWhileTyping();
+
+  // A form with unsaved changes asks first before you switch tabs.
+  async function switchTab(event, to) {
+    event.preventDefault();
+    if (location.pathname === to) {
+      // Already here: tapping the tab again scrolls to the top.
+      document.querySelector(".content")?.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (await canLeave()) navigate(to);
+  }
+
   return (
     <div className="app">
+      <ScrollManager />
       <main className="content">
         <Routes>
           <Route path="/" element={<Navigate to="/exercises" replace />} />
@@ -42,13 +70,18 @@ export default function App() {
         </Routes>
       </main>
 
+      <ToastHost />
       <nav className="tabbar">
         {tabs.map((tab) => (
-          <NavLink key={tab.to} to={tab.to}>
+          <NavLink key={tab.to} to={tab.to} onClick={(e) => switchTab(e, tab.to)}>
             {tab.label}
+            {tab.to === "/workout" && workoutActive && (
+              <span className="tab-dot" aria-label="(workout in progress)" />
+            )}
           </NavLink>
         ))}
       </nav>
+      <DialogHost />
     </div>
   );
 }

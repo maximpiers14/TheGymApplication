@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { formatWeight, parseWeight, sortPlates } from "../utils/barbell";
-import { PULLEY_OPTIONS, cableWeight, isConverted, stackTotal } from "../utils/cable";
+import { PULLEY_OPTIONS, cableWeight, stackTotal } from "../utils/cable";
 
 /**
- * Pick a cable weight: type the number shown on the stack, choose the pulleys and
- * any extra plates. Shows the weight converted to 2 pulleys, and a simple drawing.
+ * Pick a cable weight: type the number shown on the stack, choose the cable station
+ * (pulleys) and any extra plates. Shows the total and a simple drawing.
  * value: { stack: number | null, addOns: number[], pulleys }, onChange(newValue)
+ * stationNote: shown under the pulleys (e.g. the estimate for another station).
  */
-export default function CablePicker({ value, onChange, settings, withPulleys = true }) {
+export default function CablePicker({ value, onChange, settings, withPulleys = true, stationNote = null }) {
   const { unit, cableAddOns } = settings;
   const { stack, addOns, pulleys } = value;
   const [text, setText] = useState(stack != null ? formatWeight(stack) : "");
@@ -21,7 +22,6 @@ export default function CablePicker({ value, onChange, settings, withPulleys = t
   }, [stack]);
 
   const update = (changes) => onChange({ ...value, ...changes });
-  const convert = isConverted(value);
   const hasStack = stack != null && stack > 0;
 
   const addPlate = (w) => update({ addOns: sortPlates([...addOns, w]) });
@@ -70,8 +70,8 @@ export default function CablePicker({ value, onChange, settings, withPulleys = t
 
       {withPulleys && (
       <>
-      {/* ---------- 2. Pulleys ---------- */}
-      <h2 className="section-title">Pulleys</h2>
+      {/* ---------- 2. Cable station ---------- */}
+      <h2 className="section-title">Cable station</h2>
       <div className="segmented">
         {PULLEY_OPTIONS.map((p) => (
           <button key={p} type="button" className={p === pulleys ? "active" : ""} onClick={() => update({ pulleys: p })}>
@@ -80,24 +80,11 @@ export default function CablePicker({ value, onChange, settings, withPulleys = t
         ))}
       </div>
 
-      {/* ---------- 3. Convert or not ---------- */}
-      <h2 className="section-title">Recalculate to 2 pulleys?</h2>
-      <div className="segmented">
-        <button type="button" className={convert ? "active" : ""} onClick={() => update({ convert: true })}>Yes</button>
-        <button type="button" className={!convert ? "active" : ""} onClick={() => update({ convert: false })}>
-          No, actual weight
-        </button>
-      </div>
-      <p className="muted small hint-text">
-        {convert
-          ? "Use this to compare cables with different pulleys: (stack + extra) × pulleys ÷ 2."
-          : "The weight on the stack is saved as it is, without recalculating."}
-      </p>
-
+      {stationNote}
       </>
       )}
 
-      {/* ---------- 4. Extra weight ---------- */}
+      {/* ---------- 3. Extra weight ---------- */}
       <h2 className="section-title">Extra plates on the stack?</h2>
       <div className="segmented">
         <button type="button" className={!extra ? "active" : ""} onClick={() => toggleExtra(false)}>No</button>
@@ -136,14 +123,14 @@ export default function CablePicker({ value, onChange, settings, withPulleys = t
       <div className="cable-result">
         <StackDrawing stack={hasStack ? stack : 0} addOns={addOns} />
         <div className="cable-result-text">
-          <span className="label">{!withPulleys ? "Total weight" : convert ? "2-pulley weight" : "Actual weight"}</span>
+          <span className="label">Total weight</span>
           <span className="cable-total">
             {hasStack ? formatWeight(cableWeight(value)) : "–"} <small>{unit}</small>
           </span>
           {hasStack && (
             <span className="muted small">
               {addOns.length > 0 ? `${formatWeight(stack)} + ${addOns.map(formatWeight).join(" + ")} = ${formatWeight(stackTotal(value))}` : formatWeight(stack)}
-              {withPulleys && convert && <> × {pulleys} ÷ 2</>}
+              {withPulleys && pulleys && <> · {pulleys} pulleys</>}
             </span>
           )}
         </div>

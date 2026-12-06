@@ -2,7 +2,8 @@ import { useEffect } from "react";
 import { onBack } from "../utils/backButton";
 
 // A panel that slides up from the bottom of the screen, like native mobile apps.
-export default function Sheet({ title, onClose, children, footer }) {
+// closeOnBackdrop={false}: tapping outside does nothing (for panels with changes you could lose).
+export default function Sheet({ title, onClose, children, footer, closeOnBackdrop = true }) {
   // Stop the page behind from scrolling while the sheet is open.
   useEffect(() => {
     const content = document.querySelector(".content");
@@ -17,7 +18,7 @@ export default function Sheet({ title, onClose, children, footer }) {
   useEffect(() => onBack(onClose), [onClose]);
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
+    <div className="sheet-backdrop" onClick={closeOnBackdrop ? onClose : undefined}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <header className="sheet-header">
           <h2>{title}</h2>
