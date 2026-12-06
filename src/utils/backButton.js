@@ -37,9 +37,13 @@ export function connectRouter(navigate) {
 
 /** What "back" means when no panel is open. */
 export function appBack() {
-  const path = window.location.pathname;
+  // (On GitHub Pages the app lives in a folder, e.g. /TheGymApplication/exercises.)
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const path = window.location.pathname.slice(base.length) || "/";
   if (TAB_ROOTS.includes(path)) {
-    if (path === "/exercises") App.exitApp();
+    if (path === "/exercises") {
+      if (Capacitor.isNativePlatform()) App.exitApp();
+    }
     else navigateFn?.("/exercises", { replace: true });
   } else if (canGoBackInApp()) {
     window.history.back();

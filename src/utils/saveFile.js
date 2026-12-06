@@ -21,6 +21,20 @@ export async function saveTextFile(fileName, text, mimeType = "text/csv") {
     }
   }
 
+  // Web version on a phone (e.g. iPhone home screen app): the phone's share menu
+  // (Save to Files, AirDrop, mail, ...). Elsewhere: a normal download.
+  const file = new File([text], fileName, { type: mimeType });
+  const touch = window.matchMedia?.("(pointer: coarse)").matches;
+  if (touch && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: fileName });
+      return true;
+    } catch (error) {
+      if (error?.name === "AbortError") return false;
+      // Sharing not allowed here: fall back to a download below.
+    }
+  }
+
   const url = URL.createObjectURL(new Blob([text], { type: mimeType }));
   const link = document.createElement("a");
   link.href = url;

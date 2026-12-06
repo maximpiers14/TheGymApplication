@@ -760,3 +760,8 @@ body.typing .toast { bottom: 16px; }
 .picker-create { margin-bottom: 12px; }
 .menu-list { display: flex; flex-direction: column; gap: 8px; }
 .workout-title { flex: 1; min-width: 0; }
+
+/* iPhones zoom in when you tap a box with text smaller than 16px: keep them at least 16px there. */
+@supports (-webkit-touch-callout: none) {
+  input, select, textarea { font-size: max(16px, 1em) !important; }
+}
